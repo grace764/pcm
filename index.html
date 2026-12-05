@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Indian D2C Profitability Calculator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkBg: '#111827',
+                        darkCard: '#1f2937',
+                        darkBorder: '#374151'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body, div, input, button, h1, h2, h3, p, span, label {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+        }
+        .input-field { width: 100%; padding: 0.6rem; border-radius: 0.375rem; font-size: 1rem; transition: all 0.2s; }
+        .input-field:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2); }
+        .light-mode-input { background-color: #ffffff; border: 1px solid #d1d5db; color: #111827; }
+        .dark-mode-input { background-color: #374151; border: 1px solid #4b5563; color: #f9fafb; }
+        .tooltip { font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; }
+        .dark .tooltip { color: #9ca3af; }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-darkBg text-gray-900 dark:text-gray-100 p-4 md:p-8 font-sans min-h-screen">
+    <div class="max-w-4xl mx-auto">
+        <!-- HEADER -->
+        <div class="mb-8 flex flex-col md:flex-row justify-between items-center text-center md:text-left">
+            <div>
+                <h1 class="text-3xl font-bold">🇮🇳 Indian D2C Profitability Calculator</h1>
+                <p class="text-gray-600 dark:text-gray-400 mt-2">Total Amount Input Model | Optimised for Meta Ads & Shopify</p>
+            </div>
+            <button id="themeToggle" class="mt-4 md:mt-0 px-4 py-2 rounded-lg bg-gray-200 dark:bg-gray-700 text-gray-800 dark:text-gray-200 font-medium hover:bg-gray-300 dark:hover:bg-gray-600 flex items-center gap-2">
+                <span id="themeIcon">🌙</span> <span id="themeText">Dark Mode</span>
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <!-- LEFT COLUMN: INPUTS -->
+            <div>
+                <div class="bg-white dark:bg-darkCard p-6 rounded-lg shadow-sm border border-gray-200 dark:border-darkBorder mb-6">
+                    <div class="flex justify-between items-center mb-4 border-b pb-2 border-gray-200 dark:border-darkBorder">
+                        <h2 class="text-lg font-bold">1. Revenue & Funnel</h2>
+                        <button onclick="resetCalculator()" class="text-sm px-3 py-1 bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 rounded hover:bg-red-200 dark:hover:bg-red-900/50 font-medium">
+                            🔄 Reset All
+                        </button>
+                    </div>
+                    
+                    <div class="input-group mb-4">
+                        <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Total Orders</label>
+                        <input type="number" id="totalOrders" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                    </div>
+
+                    <div class="space-y-3">
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Canceled Amount (₹)</label>
+                            <input type="number" id="canceledAmount" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                        </div>
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Delivered Amount (₹)</label>
+                            <input type="number" id="deliveredAmount" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                        </div>
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">RTO Amount (₹)</label>
+                            <input type="number" id="rtoAmount" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                        </div>
+                    </div>
+
+                    <!-- Auto-calculated Summary -->
+                    <div class="mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-darkBorder">
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-gray-600 dark:text-gray-400">Total Sales (Auto-sum):</span>
+                            <span id="autoTotalSales" class="font-bold text-gray-900 dark:text-gray-100">₹0</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600 dark:text-gray-400">Funnel % (C / D / RTO):</span>
+                            <span id="funnelPct" class="font-bold text-blue-600 dark:text-blue-400">0% / 0% / 0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-darkCard p-6 rounded-lg shadow-sm border border-gray-200 dark:border-darkBorder mb-6">
+                    <h2 class="text-lg font-bold mb-4 border-b pb-2 border-gray-200 dark:border-darkBorder">2. Total Costs (Inc. GST)</h2>
+                    <div class="space-y-3">
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Product Cost (Inc GST) ₹</label>
+                            <input type="number" id="productCost" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                            <p class="tooltip">Only include cost of DELIVERED units.</p>
+                        </div>
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Package Cost (Inc GST) ₹</label>
+                            <input type="number" id="packageCost" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                        </div>
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Package Material (Inc GST) ₹</label>
+                            <input type="number" id="packageMaterial" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                        </div>
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Shipping Cost (Inc GST) ₹</label>
+                            <input type="number" id="shippingCost" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                            <p class="tooltip">Include both forward shipping and RTO return charges.</p>
+                        </div>
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">FB Ad Cost (Inc GST) ₹</label>
+                            <input type="number" id="fbAdCost" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                        </div>
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Shopify Fee (₹)</label>
+                            <input type="number" id="shopifyFee" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                        </div>
+                        <div class="input-group mb-4">
+                            <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Payment Gateway Fee (Inc GST) ₹</label>
+                            <input type="number" id="pgFee" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white dark:bg-darkCard p-6 rounded-lg shadow-sm border border-gray-200 dark:border-darkBorder">
+                    <h2 class="text-lg font-bold mb-4 border-b pb-2 border-gray-200 dark:border-darkBorder">3. GST Settings</h2>
+                    <div class="input-group mb-4">
+                        <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Applicable GST Rate (%)</label>
+                        <input type="number" id="gstRate" class="input-field light-mode-input dark:dark-mode-input" value="" placeholder="e.g. 18" oninput="calculate()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: RESULTS -->
+            <div>
+                <div class="bg-white dark:bg-darkCard p-6 rounded-lg shadow-sm border border-gray-200 dark:border-darkBorder sticky top-8">
+                    <h2 class="text-lg font-bold mb-4 border-b pb-2 border-gray-200 dark:border-darkBorder">📊 Results Dashboard</h2>
+                    
+                    <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-darkBorder p-4 rounded-lg mb-4">
+                        <div class="text-sm text-gray-500 dark:text-gray-400">Net Revenue (Delivered Amount)</div>
+                        <div class="text-xl font-bold" id="resDeliveredSales">₹0</div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-darkBorder p-4 rounded-lg">
+                            <div class="text-sm text-gray-500 dark:text-gray-400">GST Output (On Delivered)</div>
+                            <div class="text-xl font-bold text-blue-600 dark:text-blue-400" id="resGstOutput">₹0</div>
+                        </div>
+                        <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-darkBorder p-4 rounded-lg">
+                            <div class="text-sm text-gray-500 dark:text-gray-400">GST Input (On Costs)</div>
+                            <div class="text-xl font-bold text-purple-600 dark:text-purple-400" id="resGstInput">₹0</div>
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 p-4 rounded-lg mb-4">
+                        <div class="text-sm text-blue-800 dark:text-blue-300">GST To Pay (Output - Input)</div>
+                        <div class="text-xl font-bold text-blue-700 dark:text-blue-400" id="resGstToPay">₹0</div>
+                        <p class="tooltip text-blue-600 dark:text-blue-400 mt-1" id="gstNote">Enter values to see results.</p>
+                    </div>
+
+                    <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-darkBorder p-4 rounded-lg mb-4">
+                        <div class="text-sm text-gray-500 dark:text-gray-400">Total Costs Incurred</div>
+                        <div class="text-xl font-bold text-red-600 dark:text-red-400" id="resTotalCosts">₹0</div>
+                    </div>
+
+                    <div class="bg-gray-800 dark:bg-gray-900 text-white border border-gray-700 dark:border-gray-600 p-4 rounded-lg">
+                        <div class="text-sm text-gray-300">Net Profit (Cash Flow Basis)</div>
+                        <div class="text-2xl font-bold" id="resNetProfit">₹0</div>
+                        <div class="text-sm text-gray-400 mt-1">Net Margin: <span id="resNetMargin">0%</span></div>
+                    </div>
+
+                    <div class="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                        <h3 class="font-bold text-yellow-800 dark:text-yellow-400 text-sm mb-2">💡 D2C Expert Insights:</h3>
+                        <ul class="text-xs text-yellow-700 dark:text-yellow-300 space-y-1 list-disc list-inside">
+                            <li><strong>RTO Impact:</strong> You lose forward + return shipping on RTO.</li>
+                            <li><strong>GST Rule:</strong> GST is only payable on <em>Delivered</em> sales.</li>
+                            <li><strong>Target Margin:</strong> Aim for a net margin >15% after all ad costs.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- THEME TOGGLE LOGIC ---
+        const themeToggleBtn = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        const themeText = document.getElementById('themeText');
+        const htmlElement = document.documentElement;
+
+        if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            htmlElement.classList.add('dark');
+            themeIcon.textContent = '☀️';
+            themeText.textContent = 'Light Mode';
+        } else {
+            htmlElement.classList.remove('dark');
+            themeIcon.textContent = '🌙';
+            themeText.textContent = 'Dark Mode';
+        }
+
+        themeToggleBtn.addEventListener('click', () => {
+            if (htmlElement.classList.contains('dark')) {
+                htmlElement.classList.remove('dark');
+                localStorage.theme = 'light';
+                themeIcon.textContent = '🌙';
+                themeText.textContent = 'Dark Mode';
+            } else {
+                htmlElement.classList.add('dark');
+                localStorage.theme = 'dark';
+                themeIcon.textContent = '☀️';
+                themeText.textContent = 'Light Mode';
+            }
+        });
+
+        // --- CALCULATOR LOGIC ---
+        function formatINR(num) {
+            return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(num);
+        }
+
+        function calculate() {
+            const totalOrders = parseFloat(document.getElementById('totalOrders').value) || 0;
+            
+            // New Amount Inputs
+            const canceledAmount = parseFloat(document.getElementById('canceledAmount').value) || 0;
+            const deliveredAmount = parseFloat(document.getElementById('deliveredAmount').value) || 0;
+            const rtoAmount = parseFloat(document.getElementById('rtoAmount').value) || 0;
+            
+            const gstRate = parseFloat(document.getElementById('gstRate').value) || 0;
+            
+            // Auto-calculate Total Sales
+            const totalSales = canceledAmount + deliveredAmount + rtoAmount;
+            
+            // Auto-calculate Funnel Percentages
+            let canceledPct = 0, deliveredPct = 0, rtoPct = 0;
+            if (totalSales > 0) {
+                canceledPct = (canceledAmount / totalSales) * 100;
+                deliveredPct = (deliveredAmount / totalSales) * 100;
+                rtoPct = (rtoAmount / totalSales) * 100;
+            }
+
+            // Update Auto-calculated UI
+            document.getElementById('autoTotalSales').textContent = formatINR(totalSales);
+            document.getElementById('funnelPct').textContent = `${canceledPct.toFixed(1)}% / ${deliveredPct.toFixed(1)}% / ${rtoPct.toFixed(1)}%`;
+            
+            // Cost inputs
+            const productCost = parseFloat(document.getElementById('productCost').value) || 0;
+            const packageCost = parseFloat(document.getElementById('packageCost').value) || 0;
+            const packageMaterial = parseFloat(document.getElementById('packageMaterial').value) || 0;
+            const shippingCost = parseFloat(document.getElementById('shippingCost').value) || 0;
+            const fbAdCost = parseFloat(document.getElementById('fbAdCost').value) || 0;
+            const shopifyFee = parseFloat(document.getElementById('shopifyFee').value) || 0;
+            const pgFee = parseFloat(document.getElementById('pgFee').value) || 0;
+            
+            // GST Calculations (Based strictly on Delivered Amount)
+            const gstOutput = gstRate > 0 ? deliveredAmount - (deliveredAmount / (1 + gstRate / 100)) : 0;
+            
+            const getGstInput = (cost) => gstRate > 0 ? cost - (cost / (1 + gstRate / 100)) : 0;
+            
+            const gstInputTotal = 
+                getGstInput(productCost) +
+                getGstInput(packageCost) +
+                getGstInput(packageMaterial) +
+                getGstInput(shippingCost) +
+                getGstInput(fbAdCost) +
+                getGstInput(pgFee);
+            
+            const gstToPay = gstOutput - gstInputTotal;
+            const totalCosts = productCost + packageCost + packageMaterial + shippingCost + fbAdCost + shopifyFee + pgFee;
+            
+            // Net Profit
+            const netProfit = deliveredAmount - totalCosts - (gstToPay > 0 ? gstToPay : 0);
+            const netMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
+            
+            // Update Results UI
+            document.getElementById('resDeliveredSales').textContent = formatINR(deliveredAmount);
+            document.getElementById('resGstOutput').textContent = formatINR(gstOutput);
+            document.getElementById('resGstInput').textContent = formatINR(gstInputTotal);
+            document.getElementById('resGstToPay').textContent = formatINR(gstToPay);
+            document.getElementById('resTotalCosts').textContent = formatINR(totalCosts);
+            
+            const profitEl = document.getElementById('resNetProfit');
+            profitEl.textContent = formatINR(netProfit);
+            profitEl.className = `text-2xl font-bold ${netProfit >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`;
+            
+            const marginEl = document.getElementById('resNetMargin');
+            marginEl.textContent = netMargin.toFixed(2) + '%';
+            marginEl.className = netMargin >= 0 ? 'text-green-500 dark:text-green-400' : 'text-red-500 dark:text-red-400';
+
+            const gstNote = document.getElementById('gstNote');
+            if (totalSales === 0 && totalCosts === 0) {
+                gstNote.textContent = "Enter values to see results.";
+            } else if (gstToPay < 0) {
+                gstNote.textContent = "Negative value means you have GST Input Credit to carry forward.";
+            } else {
+                gstNote.textContent = "This is the net GST liability you must pay to the government.";
+            }
+        }
+
+        // --- RESET LOGIC ---
+        function resetCalculator() {
+            const inputs = document.querySelectorAll('input[type="number"]');
+            inputs.forEach(input => input.value = '');
+            calculate();
+        }
+
+        // Initial calculation on load
+        calculate();
+    </script>
+</body>
+</html>
