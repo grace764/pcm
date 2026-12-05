@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Indian D2C Profitability Calculator</title>
-    <!-- SheetJS for Excel Export -->
     <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -56,7 +55,7 @@
                             🔄 Reset All
                         </button>
                     </div>
-                    
+
                     <div class="input-group mb-4">
                         <label class="block text-sm font-semibold mb-1 text-gray-700 dark:text-gray-300">Total Orders</label>
                         <input type="number" id="totalOrders" class="input-field light-mode-input dark:dark-mode-input" value="" oninput="calculate()">
@@ -82,9 +81,24 @@
                             <span class="text-gray-600 dark:text-gray-400">Total Sales (Auto-sum):</span>
                             <span id="autoTotalSales" class="font-bold text-gray-900 dark:text-gray-100">₹0</span>
                         </div>
-                        <div class="flex justify-between text-sm">
-                            <span class="text-gray-600 dark:text-gray-400">Funnel % (C / D / RTO):</span>
-                            <span id="funnelPct" class="font-bold text-blue-600 dark:text-blue-400">0% / 0% / 0%</span>
+                        <div class="flex justify-between text-sm mb-1">
+                            <span class="text-gray-600 dark:text-gray-400">Confirmed Amount (D + RTO):</span>
+                            <span id="autoConfirmedAmount" class="font-bold text-gray-900 dark:text-gray-100">₹0</span>
+                        </div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400 mb-1">Funnel %</div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-white dark:bg-gray-700 rounded p-2">
+                                <div class="text-[10px] text-gray-500 dark:text-gray-300">Canceled<br><span class="text-[9px]">(of Total)</span></div>
+                                <div id="pctCanceled" class="text-sm font-bold text-red-600 dark:text-red-400">0%</div>
+                            </div>
+                            <div class="bg-white dark:bg-gray-700 rounded p-2">
+                                <div class="text-[10px] text-gray-500 dark:text-gray-300">Delivered<br><span class="text-[9px]">(of Confirmed)</span></div>
+                                <div id="pctDelivered" class="text-sm font-bold text-green-600 dark:text-green-400">0%</div>
+                            </div>
+                            <div class="bg-white dark:bg-gray-700 rounded p-2">
+                                <div class="text-[10px] text-gray-500 dark:text-gray-300">RTO<br><span class="text-[9px]">(of Confirmed)</span></div>
+                                <div id="pctRto" class="text-sm font-bold text-orange-600 dark:text-orange-400">0%</div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -138,8 +152,7 @@
             <div>
                 <div class="bg-white dark:bg-darkCard p-6 rounded-lg shadow-sm border border-gray-200 dark:border-darkBorder sticky top-8">
                     <h2 class="text-lg font-bold mb-4 border-b pb-2 border-gray-200 dark:border-darkBorder">📊 Results Dashboard</h2>
-                    
-                    <!-- KPI GRID -->
+
                     <div class="grid grid-cols-2 gap-4 mb-6">
                         <div class="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 p-4 rounded-lg">
                             <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">AOV (Avg Order Value)</div>
@@ -192,7 +205,6 @@
                         <div class="text-sm text-gray-400 mt-1">Net Margin: <span id="resNetMargin">0%</span></div>
                     </div>
 
-                    <!-- NEW: DOWNLOAD EXCEL BUTTON -->
                     <button onclick="downloadExcel()" class="w-full mt-6 px-4 py-3 bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white font-bold rounded-lg flex justify-center items-center gap-2 transition-colors shadow-md">
                         📥 Download Excel Report
                     </button>
@@ -201,9 +213,9 @@
                     <div class="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
                         <h3 class="font-bold text-yellow-800 dark:text-yellow-400 text-sm mb-2">💡 D2C Expert Insights:</h3>
                         <ul class="text-xs text-yellow-700 dark:text-yellow-300 space-y-1 list-disc list-inside">
+                            <li><strong>Funnel Base:</strong> Delivered % and RTO % are calculated on <em>Confirmed Orders</em> (Total − Canceled), as RTO only applies to confirmed shipments.</li>
                             <li><strong>Actual ROAS:</strong> Meta shows "Blended ROAS" (includes RTO). This shows your *real* ROAS.</li>
                             <li><strong>CPA:</strong> If your CPA is higher than your AOV, you are losing money on every delivery.</li>
-                            <li><strong>Target Margin:</strong> Aim for a net margin >15% after all ad costs.</li>
                         </ul>
                     </div>
                 </div>
@@ -253,19 +265,23 @@
             const deliveredAmount = parseFloat(document.getElementById('deliveredAmount').value) || 0;
             const rtoAmount = parseFloat(document.getElementById('rtoAmount').value) || 0;
             const gstRate = parseFloat(document.getElementById('gstRate').value) || 0;
-            
+
             const totalSales = canceledAmount + deliveredAmount + rtoAmount;
-            
-            let canceledPct = 0, deliveredPct = 0, rtoPct = 0;
-            if (totalSales > 0) {
-                canceledPct = (canceledAmount / totalSales) * 100;
-                deliveredPct = (deliveredAmount / totalSales) * 100;
-                rtoPct = (rtoAmount / totalSales) * 100;
-            }
+            // Confirmed = orders that were NOT canceled = Delivered + RTO
+            const confirmedAmount = deliveredAmount + rtoAmount;
+
+            // CORRECTED FUNNEL LOGIC
+            // Canceled % is on TOTAL; Delivered % and RTO % are on CONFIRMED
+            const pctCanceled = totalSales > 0 ? (canceledAmount / totalSales) * 100 : 0;
+            const pctDelivered = confirmedAmount > 0 ? (deliveredAmount / confirmedAmount) * 100 : 0;
+            const pctRto = confirmedAmount > 0 ? (rtoAmount / confirmedAmount) * 100 : 0;
 
             document.getElementById('autoTotalSales').textContent = formatINR(totalSales);
-            document.getElementById('funnelPct').textContent = `${canceledPct.toFixed(1)}% / ${deliveredPct.toFixed(1)}% / ${rtoPct.toFixed(1)}%`;
-            
+            document.getElementById('autoConfirmedAmount').textContent = formatINR(confirmedAmount);
+            document.getElementById('pctCanceled').textContent = pctCanceled.toFixed(1) + '%';
+            document.getElementById('pctDelivered').textContent = pctDelivered.toFixed(1) + '%';
+            document.getElementById('pctRto').textContent = pctRto.toFixed(1) + '%';
+
             const productCost = parseFloat(document.getElementById('productCost').value) || 0;
             const packageCost = parseFloat(document.getElementById('packageCost').value) || 0;
             const packageMaterial = parseFloat(document.getElementById('packageMaterial').value) || 0;
@@ -273,18 +289,20 @@
             const fbAdCost = parseFloat(document.getElementById('fbAdCost').value) || 0;
             const shopifyFee = parseFloat(document.getElementById('shopifyFee').value) || 0;
             const pgFee = parseFloat(document.getElementById('pgFee').value) || 0;
-            
+
             const gstOutput = gstRate > 0 ? deliveredAmount - (deliveredAmount / (1 + gstRate / 100)) : 0;
             const getGstInput = (cost) => gstRate > 0 ? cost - (cost / (1 + gstRate / 100)) : 0;
-            
+
             const gstInputTotal = getGstInput(productCost) + getGstInput(packageCost) + getGstInput(packageMaterial) + getGstInput(shippingCost) + getGstInput(fbAdCost) + getGstInput(pgFee);
             const gstToPay = gstOutput - gstInputTotal;
             const totalCosts = productCost + packageCost + packageMaterial + shippingCost + fbAdCost + shopifyFee + pgFee;
             const netProfit = deliveredAmount - totalCosts - (gstToPay > 0 ? gstToPay : 0);
             const netMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
-            
+
+            // KPIs
             const aov = totalOrders > 0 ? totalSales / totalOrders : 0;
-            const deliveredOrders = totalOrders > 0 ? totalOrders * (deliveredAmount / totalSales) : 0;
+            // Delivered orders proportionally = totalOrders * (delivered / totalSales)
+            const deliveredOrders = totalSales > 0 ? totalOrders * (deliveredAmount / totalSales) : 0;
             const actualRoas = fbAdCost > 0 ? deliveredAmount / fbAdCost : 0;
             const cpa = deliveredOrders > 0 ? fbAdCost / deliveredOrders : 0;
             const profitPerOrder = deliveredOrders > 0 ? netProfit / deliveredOrders : 0;
@@ -299,11 +317,11 @@
             document.getElementById('resGstInput').textContent = formatINR(gstInputTotal);
             document.getElementById('resGstToPay').textContent = formatINR(gstToPay);
             document.getElementById('resTotalCosts').textContent = formatINR(totalCosts);
-            
+
             const profitEl = document.getElementById('resNetProfit');
             profitEl.textContent = formatINR(netProfit);
             profitEl.className = `text-2xl font-bold ${netProfit >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'}`;
-            
+
             const marginEl = document.getElementById('resNetMargin');
             marginEl.textContent = netMargin.toFixed(2) + '%';
             marginEl.className = netMargin >= 0 ? 'text-green-500 dark:text-green-400' : 'text-red-500 dark:text-red-400';
@@ -327,24 +345,20 @@
 
         // --- EXCEL DOWNLOAD LOGIC ---
         function downloadExcel() {
-            // Prevent downloading empty reports
             const hasData = document.getElementById('totalOrders').value || document.getElementById('deliveredAmount').value;
             if (!hasData) {
                 alert("Please enter your sales and cost data before downloading the report.");
                 return;
             }
 
-            // Format Date as DD-MM-YYYY (User Preference)
             const today = new Date();
             const dd = String(today.getDate()).padStart(2, '0');
             const mm = String(today.getMonth() + 1).padStart(2, '0');
             const yyyy = today.getFullYear();
             const dateStr = `${dd}-${mm}-${yyyy}`;
 
-            // Helper to get raw text without ₹ symbol for Excel
             const getVal = (id) => document.getElementById(id).textContent.replace(/[₹,]/g, '');
 
-            // Structure the Excel Data
             const data = [
                 ["INDIAN D2C PROFITABILITY REPORT"],
                 [`Generated on: ${dateStr}`],
@@ -354,8 +368,11 @@
                 ["Canceled Amount (₹)", document.getElementById('canceledAmount').value, ""],
                 ["Delivered Amount (₹)", document.getElementById('deliveredAmount').value, ""],
                 ["RTO Amount (₹)", document.getElementById('rtoAmount').value, ""],
-                ["Total Sales (Auto-calculated)", getVal('autoTotalSales'), "Sum of Canceled + Delivered + RTO"],
-                ["Funnel % (C / D / RTO)", document.getElementById('funnelPct').textContent, ""],
+                ["Total Sales (Auto-calculated)", getVal('autoTotalSales'), "Canceled + Delivered + RTO"],
+                ["Confirmed Amount (Auto-calculated)", getVal('autoConfirmedAmount'), "Delivered + RTO (Total - Canceled)"],
+                ["Canceled %", document.getElementById('pctCanceled').textContent, "Of Total Orders"],
+                ["Delivered %", document.getElementById('pctDelivered').textContent, "Of CONFIRMED Orders"],
+                ["RTO %", document.getElementById('pctRto').textContent, "Of CONFIRMED Orders"],
                 [],
                 ["2. COST INPUTS (Inc. GST)", "Value (₹)", "Notes"],
                 ["Product Cost", document.getElementById('productCost').value, "COGS for delivered units only"],
@@ -385,26 +402,13 @@
                 ["Net Margin", document.getElementById('resNetMargin').textContent, "Net Profit ÷ Total Sales"]
             ];
 
-            // Generate Sheet
             const ws = XLSX.utils.aoa_to_sheet(data);
-
-            // Set Column Widths for professional look
-            ws['!cols'] = [
-                { wch: 35 }, // Column A width
-                { wch: 20 }, // Column B width
-                { wch: 35 }  // Column C width
-            ];
-
-            // Create Workbook and append sheet
+            ws['!cols'] = [{ wch: 35 }, { wch: 20 }, { wch: 35 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Profitability Report");
-
-            // Trigger Download with DD-MM-YYYY filename
-            const fileName = `D2C_Profit_Report_${dd}-${mm}-${yyyy}.xlsx`;
-            XLSX.writeFile(wb, fileName);
+            XLSX.writeFile(wb, `D2C_Profit_Report_${dd}-${mm}-${yyyy}.xlsx`);
         }
 
-        // Initial calculation on load
         calculate();
     </script>
 </body>
