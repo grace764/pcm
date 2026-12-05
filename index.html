@@ -347,7 +347,7 @@
             calculate();
         }
 
-        // --- EXCEL DOWNLOAD LOGIC (FIXED FOR PROPER NUMBERS) ---
+        // --- EXCEL DOWNLOAD LOGIC ---
         function downloadExcel() {
             const hasData = document.getElementById('totalOrders').value || document.getElementById('deliveredAmount').value;
             if (!hasData) {
@@ -361,7 +361,6 @@
             const yyyy = today.getFullYear();
             const dateStr = `${dd}-${mm}-${yyyy}`;
 
-            // Re-calculate raw numbers to ensure Excel gets actual numeric types (not strings)
             const totalOrders = parseFloat(document.getElementById('totalOrders').value) || 0;
             const canceledAmount = parseFloat(document.getElementById('canceledAmount').value) || 0;
             const deliveredAmount = parseFloat(document.getElementById('deliveredAmount').value) || 0;
@@ -396,7 +395,6 @@
             const cpa = deliveredOrders > 0 ? fbAdCost / deliveredOrders : 0;
             const profitPerOrder = deliveredOrders > 0 ? netProfit / deliveredOrders : 0;
 
-            // Build the array using ACTUAL NUMBERS for Column B
             const data = [
                 ["INDIAN D2C PROFITABILITY REPORT"],
                 [`Generated on: ${dateStr}`],
@@ -441,14 +439,19 @@
             ];
 
             const ws = XLSX.utils.aoa_to_sheet(data);
-            
-            // Set Column Widths
             ws['!cols'] = [{ wch: 35 }, { wch: 20 }, { wch: 35 }];
-            
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Profitability Report");
             XLSX.writeFile(wb, `D2C_Profit_Report_${dd}-${mm}-${yyyy}.xlsx`);
         }
+
+        // --- FIX: PREVENT MOUSE WHEEL FROM CHANGING NUMBERS ---
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.addEventListener('wheel', function(e) {
+                this.blur(); // Removes focus so you can scroll the page normally
+                e.preventDefault(); // Stops the number from incrementing/decrementing
+            });
+        });
 
         calculate();
     </script>
