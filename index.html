@@ -30,6 +30,16 @@
         .dark-mode-input { background-color: #374151; border: 1px solid #4b5563; color: #f9fafb; }
         .tooltip { font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; }
         .dark .tooltip { color: #9ca3af; }
+
+        /* --- HIDE NUMBER INPUT SPINNERS --- */
+        input[type="number"]::-webkit-outer-spin-button,
+        input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
     </style>
 </head>
 <body class="bg-gray-50 dark:bg-darkBg text-gray-900 dark:text-gray-100 p-4 md:p-8 font-sans min-h-screen">
@@ -267,11 +277,8 @@
             const gstRate = parseFloat(document.getElementById('gstRate').value) || 0;
 
             const totalSales = canceledAmount + deliveredAmount + rtoAmount;
-            // Confirmed = orders that were NOT canceled = Delivered + RTO
             const confirmedAmount = deliveredAmount + rtoAmount;
 
-            // CORRECTED FUNNEL LOGIC
-            // Canceled % is on TOTAL; Delivered % and RTO % are on CONFIRMED
             const pctCanceled = totalSales > 0 ? (canceledAmount / totalSales) * 100 : 0;
             const pctDelivered = confirmedAmount > 0 ? (deliveredAmount / confirmedAmount) * 100 : 0;
             const pctRto = confirmedAmount > 0 ? (rtoAmount / confirmedAmount) * 100 : 0;
@@ -299,9 +306,7 @@
             const netProfit = deliveredAmount - totalCosts - (gstToPay > 0 ? gstToPay : 0);
             const netMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
 
-            // KPIs
             const aov = totalOrders > 0 ? totalSales / totalOrders : 0;
-            // Delivered orders proportionally = totalOrders * (delivered / totalSales)
             const deliveredOrders = totalSales > 0 ? totalOrders * (deliveredAmount / totalSales) : 0;
             const actualRoas = fbAdCost > 0 ? deliveredAmount / fbAdCost : 0;
             const cpa = deliveredOrders > 0 ? fbAdCost / deliveredOrders : 0;
@@ -336,14 +341,13 @@
             }
         }
 
-        // --- RESET LOGIC ---
         function resetCalculator() {
             const inputs = document.querySelectorAll('input[type="number"]');
             inputs.forEach(input => input.value = '');
             calculate();
         }
 
-        // --- EXCEL DOWNLOAD LOGIC ---
+        // --- EXCEL DOWNLOAD LOGIC (FIXED FOR PROPER NUMBERS) ---
         function downloadExcel() {
             const hasData = document.getElementById('totalOrders').value || document.getElementById('deliveredAmount').value;
             if (!hasData) {
@@ -357,53 +361,90 @@
             const yyyy = today.getFullYear();
             const dateStr = `${dd}-${mm}-${yyyy}`;
 
-            const getVal = (id) => document.getElementById(id).textContent.replace(/[₹,]/g, '');
+            // Re-calculate raw numbers to ensure Excel gets actual numeric types (not strings)
+            const totalOrders = parseFloat(document.getElementById('totalOrders').value) || 0;
+            const canceledAmount = parseFloat(document.getElementById('canceledAmount').value) || 0;
+            const deliveredAmount = parseFloat(document.getElementById('deliveredAmount').value) || 0;
+            const rtoAmount = parseFloat(document.getElementById('rtoAmount').value) || 0;
+            const gstRate = parseFloat(document.getElementById('gstRate').value) || 0;
 
+            const totalSales = canceledAmount + deliveredAmount + rtoAmount;
+            const confirmedAmount = deliveredAmount + rtoAmount;
+            const pctCanceled = totalSales > 0 ? (canceledAmount / totalSales) * 100 : 0;
+            const pctDelivered = confirmedAmount > 0 ? (deliveredAmount / confirmedAmount) * 100 : 0;
+            const pctRto = confirmedAmount > 0 ? (rtoAmount / confirmedAmount) * 100 : 0;
+
+            const productCost = parseFloat(document.getElementById('productCost').value) || 0;
+            const packageCost = parseFloat(document.getElementById('packageCost').value) || 0;
+            const packageMaterial = parseFloat(document.getElementById('packageMaterial').value) || 0;
+            const shippingCost = parseFloat(document.getElementById('shippingCost').value) || 0;
+            const fbAdCost = parseFloat(document.getElementById('fbAdCost').value) || 0;
+            const shopifyFee = parseFloat(document.getElementById('shopifyFee').value) || 0;
+            const pgFee = parseFloat(document.getElementById('pgFee').value) || 0;
+
+            const gstOutput = gstRate > 0 ? deliveredAmount - (deliveredAmount / (1 + gstRate / 100)) : 0;
+            const getGstInput = (cost) => gstRate > 0 ? cost - (cost / (1 + gstRate / 100)) : 0;
+            const gstInputTotal = getGstInput(productCost) + getGstInput(packageCost) + getGstInput(packageMaterial) + getGstInput(shippingCost) + getGstInput(fbAdCost) + getGstInput(pgFee);
+            const gstToPay = gstOutput - gstInputTotal;
+            const totalCosts = productCost + packageCost + packageMaterial + shippingCost + fbAdCost + shopifyFee + pgFee;
+            const netProfit = deliveredAmount - totalCosts - (gstToPay > 0 ? gstToPay : 0);
+            const netMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
+
+            const aov = totalOrders > 0 ? totalSales / totalOrders : 0;
+            const deliveredOrders = totalSales > 0 ? totalOrders * (deliveredAmount / totalSales) : 0;
+            const actualRoas = fbAdCost > 0 ? deliveredAmount / fbAdCost : 0;
+            const cpa = deliveredOrders > 0 ? fbAdCost / deliveredOrders : 0;
+            const profitPerOrder = deliveredOrders > 0 ? netProfit / deliveredOrders : 0;
+
+            // Build the array using ACTUAL NUMBERS for Column B
             const data = [
                 ["INDIAN D2C PROFITABILITY REPORT"],
                 [`Generated on: ${dateStr}`],
                 [],
                 ["1. REVENUE & FUNNEL INPUTS", "Value", "Notes"],
-                ["Total Orders", document.getElementById('totalOrders').value, ""],
-                ["Canceled Amount (₹)", document.getElementById('canceledAmount').value, ""],
-                ["Delivered Amount (₹)", document.getElementById('deliveredAmount').value, ""],
-                ["RTO Amount (₹)", document.getElementById('rtoAmount').value, ""],
-                ["Total Sales (Auto-calculated)", getVal('autoTotalSales'), "Canceled + Delivered + RTO"],
-                ["Confirmed Amount (Auto-calculated)", getVal('autoConfirmedAmount'), "Delivered + RTO (Total - Canceled)"],
-                ["Canceled %", document.getElementById('pctCanceled').textContent, "Of Total Orders"],
-                ["Delivered %", document.getElementById('pctDelivered').textContent, "Of CONFIRMED Orders"],
-                ["RTO %", document.getElementById('pctRto').textContent, "Of CONFIRMED Orders"],
+                ["Total Orders", totalOrders, ""],
+                ["Canceled Amount (₹)", canceledAmount, ""],
+                ["Delivered Amount (₹)", deliveredAmount, ""],
+                ["RTO Amount (₹)", rtoAmount, ""],
+                ["Total Sales (Auto-calculated)", totalSales, "Canceled + Delivered + RTO"],
+                ["Confirmed Amount (Auto-calculated)", confirmedAmount, "Delivered + RTO (Total - Canceled)"],
+                ["Canceled %", pctCanceled, "Of Total Orders"],
+                ["Delivered %", pctDelivered, "Of CONFIRMED Orders"],
+                ["RTO %", pctRto, "Of CONFIRMED Orders"],
                 [],
                 ["2. COST INPUTS (Inc. GST)", "Value (₹)", "Notes"],
-                ["Product Cost", document.getElementById('productCost').value, "COGS for delivered units only"],
-                ["Package Cost", document.getElementById('packageCost').value, ""],
-                ["Package Material", document.getElementById('packageMaterial').value, ""],
-                ["Shipping Cost", document.getElementById('shippingCost').value, "Includes Forward + RTO Return"],
-                ["FB Ad Cost", document.getElementById('fbAdCost').value, "Total Meta Ads Spend"],
-                ["Shopify Fee", document.getElementById('shopifyFee').value, ""],
-                ["Payment Gateway Fee", document.getElementById('pgFee').value, ""],
+                ["Product Cost", productCost, "COGS for delivered units only"],
+                ["Package Cost", packageCost, ""],
+                ["Package Material", packageMaterial, ""],
+                ["Shipping Cost", shippingCost, "Includes Forward + RTO Return"],
+                ["FB Ad Cost", fbAdCost, "Total Meta Ads Spend"],
+                ["Shopify Fee", shopifyFee, ""],
+                ["Payment Gateway Fee", pgFee, ""],
                 [],
                 ["3. GST SETTINGS", "Value", ""],
-                ["Applicable GST Rate (%)", document.getElementById('gstRate').value, ""],
+                ["Applicable GST Rate (%)", gstRate, ""],
                 [],
                 ["4. KEY PERFORMANCE INDICATORS (KPIs)", "Value", "Formula Used"],
-                ["AOV (Avg Order Value)", getVal('resAov'), "Total Sales ÷ Total Orders"],
-                ["Actual ROAS (Post-RTO)", getVal('resRoas'), "Delivered Revenue ÷ Ad Spend"],
-                ["CPA (Cost Per Delivered Order)", getVal('resCpa'), "Ad Spend ÷ Delivered Orders"],
-                ["Profit Per Delivered Order", getVal('resProfitPerOrder'), "Net Profit ÷ Delivered Orders"],
+                ["AOV (Avg Order Value)", aov, "Total Sales ÷ Total Orders"],
+                ["Actual ROAS (Post-RTO)", actualRoas, "Delivered Revenue ÷ Ad Spend"],
+                ["CPA (Cost Per Delivered Order)", cpa, "Ad Spend ÷ Delivered Orders"],
+                ["Profit Per Delivered Order", profitPerOrder, "Net Profit ÷ Delivered Orders"],
                 [],
                 ["5. FINANCIAL RESULTS", "Value (₹)", "Notes"],
-                ["Net Revenue (Delivered)", getVal('resDeliveredSales'), ""],
-                ["GST Output", getVal('resGstOutput'), "Calculated on Delivered Sales only"],
-                ["GST Input", getVal('resGstInput'), "Calculated on all cost inputs"],
-                ["GST To Pay", getVal('resGstToPay'), "Output - Input (Negative = Credit)"],
-                ["Total Costs Incurred", getVal('resTotalCosts'), ""],
-                ["Net Profit", getVal('resNetProfit'), "Cash Flow Basis"],
-                ["Net Margin", document.getElementById('resNetMargin').textContent, "Net Profit ÷ Total Sales"]
+                ["Net Revenue (Delivered)", deliveredAmount, ""],
+                ["GST Output", gstOutput, "Calculated on Delivered Sales only"],
+                ["GST Input", gstInputTotal, "Calculated on all cost inputs"],
+                ["GST To Pay", gstToPay, "Output - Input (Negative = Credit)"],
+                ["Total Costs Incurred", totalCosts, ""],
+                ["Net Profit", netProfit, "Cash Flow Basis"],
+                ["Net Margin", netMargin, "Net Profit ÷ Total Sales"]
             ];
 
             const ws = XLSX.utils.aoa_to_sheet(data);
+            
+            // Set Column Widths
             ws['!cols'] = [{ wch: 35 }, { wch: 20 }, { wch: 35 }];
+            
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Profitability Report");
             XLSX.writeFile(wb, `D2C_Profit_Report_${dd}-${mm}-${yyyy}.xlsx`);
