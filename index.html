@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Indian D2C Profitability Calculator</title>
+    <!-- SheetJS for Excel Export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -75,7 +77,6 @@
                         </div>
                     </div>
 
-                    <!-- Auto-calculated Summary -->
                     <div class="mt-4 p-4 bg-gray-100 dark:bg-gray-800 rounded-md border border-gray-200 dark:border-darkBorder">
                         <div class="flex justify-between text-sm mb-1">
                             <span class="text-gray-600 dark:text-gray-400">Total Sales (Auto-sum):</span>
@@ -138,27 +139,23 @@
                 <div class="bg-white dark:bg-darkCard p-6 rounded-lg shadow-sm border border-gray-200 dark:border-darkBorder sticky top-8">
                     <h2 class="text-lg font-bold mb-4 border-b pb-2 border-gray-200 dark:border-darkBorder">📊 Results Dashboard</h2>
                     
-                    <!-- NEW: KPI GRID -->
+                    <!-- KPI GRID -->
                     <div class="grid grid-cols-2 gap-4 mb-6">
                         <div class="bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 p-4 rounded-lg">
                             <div class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">AOV (Avg Order Value)</div>
                             <div class="text-xl font-bold text-indigo-900 dark:text-indigo-100 mt-1" id="resAov">₹0</div>
-                            <div class="text-xs text-indigo-500 dark:text-indigo-400 mt-1">Total Sales ÷ Orders</div>
                         </div>
                         <div class="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 p-4 rounded-lg">
                             <div class="text-xs font-semibold text-green-600 dark:text-green-400 uppercase tracking-wider">Actual ROAS (Post-RTO)</div>
                             <div class="text-xl font-bold text-green-900 dark:text-green-100 mt-1" id="resRoas">0.0x</div>
-                            <div class="text-xs text-green-500 dark:text-green-400 mt-1">Delivered Rev ÷ Ad Spend</div>
                         </div>
                         <div class="bg-orange-50 dark:bg-orange-900/20 border border-orange-200 dark:border-orange-800 p-4 rounded-lg">
                             <div class="text-xs font-semibold text-orange-600 dark:text-orange-400 uppercase tracking-wider">CPA (Cost Per Delivered)</div>
                             <div class="text-xl font-bold text-orange-900 dark:text-orange-100 mt-1" id="resCpa">₹0</div>
-                            <div class="text-xs text-orange-500 dark:text-orange-400 mt-1">Ad Spend ÷ Delivered Orders</div>
                         </div>
                         <div class="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 p-4 rounded-lg">
-                            <div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Profit Per Delivered Order</div>
+                            <div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Profit Per Delivered</div>
                             <div class="text-xl font-bold text-emerald-900 dark:text-emerald-100 mt-1" id="resProfitPerOrder">₹0</div>
-                            <div class="text-xs text-emerald-500 dark:text-emerald-400 mt-1">Net Profit ÷ Delivered Orders</div>
                         </div>
                     </div>
 
@@ -169,11 +166,11 @@
 
                     <div class="grid grid-cols-2 gap-4 mb-4">
                         <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-darkBorder p-4 rounded-lg">
-                            <div class="text-sm text-gray-500 dark:text-gray-400">GST Output (On Delivered)</div>
+                            <div class="text-sm text-gray-500 dark:text-gray-400">GST Output</div>
                             <div class="text-xl font-bold text-blue-600 dark:text-blue-400" id="resGstOutput">₹0</div>
                         </div>
                         <div class="bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-darkBorder p-4 rounded-lg">
-                            <div class="text-sm text-gray-500 dark:text-gray-400">GST Input (On Costs)</div>
+                            <div class="text-sm text-gray-500 dark:text-gray-400">GST Input</div>
                             <div class="text-xl font-bold text-purple-600 dark:text-purple-400" id="resGstInput">₹0</div>
                         </div>
                     </div>
@@ -195,7 +192,13 @@
                         <div class="text-sm text-gray-400 mt-1">Net Margin: <span id="resNetMargin">0%</span></div>
                     </div>
 
-                    <div class="mt-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
+                    <!-- NEW: DOWNLOAD EXCEL BUTTON -->
+                    <button onclick="downloadExcel()" class="w-full mt-6 px-4 py-3 bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600 text-white font-bold rounded-lg flex justify-center items-center gap-2 transition-colors shadow-md">
+                        📥 Download Excel Report
+                    </button>
+                    <p class="text-center text-xs text-gray-500 dark:text-gray-400 mt-2">Exports inputs, KPIs, and financial results.</p>
+
+                    <div class="mt-6 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
                         <h3 class="font-bold text-yellow-800 dark:text-yellow-400 text-sm mb-2">💡 D2C Expert Insights:</h3>
                         <ul class="text-xs text-yellow-700 dark:text-yellow-300 space-y-1 list-disc list-inside">
                             <li><strong>Actual ROAS:</strong> Meta shows "Blended ROAS" (includes RTO). This shows your *real* ROAS.</li>
@@ -246,11 +249,9 @@
 
         function calculate() {
             const totalOrders = parseFloat(document.getElementById('totalOrders').value) || 0;
-            
             const canceledAmount = parseFloat(document.getElementById('canceledAmount').value) || 0;
             const deliveredAmount = parseFloat(document.getElementById('deliveredAmount').value) || 0;
             const rtoAmount = parseFloat(document.getElementById('rtoAmount').value) || 0;
-            
             const gstRate = parseFloat(document.getElementById('gstRate').value) || 0;
             
             const totalSales = canceledAmount + deliveredAmount + rtoAmount;
@@ -274,45 +275,25 @@
             const pgFee = parseFloat(document.getElementById('pgFee').value) || 0;
             
             const gstOutput = gstRate > 0 ? deliveredAmount - (deliveredAmount / (1 + gstRate / 100)) : 0;
-            
             const getGstInput = (cost) => gstRate > 0 ? cost - (cost / (1 + gstRate / 100)) : 0;
             
-            const gstInputTotal = 
-                getGstInput(productCost) +
-                getGstInput(packageCost) +
-                getGstInput(packageMaterial) +
-                getGstInput(shippingCost) +
-                getGstInput(fbAdCost) +
-                getGstInput(pgFee);
-            
+            const gstInputTotal = getGstInput(productCost) + getGstInput(packageCost) + getGstInput(packageMaterial) + getGstInput(shippingCost) + getGstInput(fbAdCost) + getGstInput(pgFee);
             const gstToPay = gstOutput - gstInputTotal;
             const totalCosts = productCost + packageCost + packageMaterial + shippingCost + fbAdCost + shopifyFee + pgFee;
             const netProfit = deliveredAmount - totalCosts - (gstToPay > 0 ? gstToPay : 0);
             const netMargin = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
             
-            // --- NEW KPI CALCULATIONS ---
-            // 1. AOV
             const aov = totalOrders > 0 ? totalSales / totalOrders : 0;
-            
-            // 2. Delivered Orders (Estimated based on revenue split)
             const deliveredOrders = totalOrders > 0 ? totalOrders * (deliveredAmount / totalSales) : 0;
-            
-            // 3. Actual ROAS (Delivered Revenue / Ad Spend)
             const actualRoas = fbAdCost > 0 ? deliveredAmount / fbAdCost : 0;
-            
-            // 4. CPA (Ad Spend / Delivered Orders)
             const cpa = deliveredOrders > 0 ? fbAdCost / deliveredOrders : 0;
-            
-            // 5. Profit Per Delivered Order
             const profitPerOrder = deliveredOrders > 0 ? netProfit / deliveredOrders : 0;
 
-            // Update KPI UI
             document.getElementById('resAov').textContent = formatINR(aov);
             document.getElementById('resRoas').textContent = actualRoas > 0 ? actualRoas.toFixed(2) + 'x' : '0.0x';
             document.getElementById('resCpa').textContent = formatINR(cpa);
             document.getElementById('resProfitPerOrder').textContent = formatINR(profitPerOrder);
 
-            // Update Standard Results UI
             document.getElementById('resDeliveredSales').textContent = formatINR(deliveredAmount);
             document.getElementById('resGstOutput').textContent = formatINR(gstOutput);
             document.getElementById('resGstInput').textContent = formatINR(gstInputTotal);
@@ -344,6 +325,86 @@
             calculate();
         }
 
+        // --- EXCEL DOWNLOAD LOGIC ---
+        function downloadExcel() {
+            // Prevent downloading empty reports
+            const hasData = document.getElementById('totalOrders').value || document.getElementById('deliveredAmount').value;
+            if (!hasData) {
+                alert("Please enter your sales and cost data before downloading the report.");
+                return;
+            }
+
+            // Format Date as DD-MM-YYYY (User Preference)
+            const today = new Date();
+            const dd = String(today.getDate()).padStart(2, '0');
+            const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const yyyy = today.getFullYear();
+            const dateStr = `${dd}-${mm}-${yyyy}`;
+
+            // Helper to get raw text without ₹ symbol for Excel
+            const getVal = (id) => document.getElementById(id).textContent.replace(/[₹,]/g, '');
+
+            // Structure the Excel Data
+            const data = [
+                ["INDIAN D2C PROFITABILITY REPORT"],
+                [`Generated on: ${dateStr}`],
+                [],
+                ["1. REVENUE & FUNNEL INPUTS", "Value", "Notes"],
+                ["Total Orders", document.getElementById('totalOrders').value, ""],
+                ["Canceled Amount (₹)", document.getElementById('canceledAmount').value, ""],
+                ["Delivered Amount (₹)", document.getElementById('deliveredAmount').value, ""],
+                ["RTO Amount (₹)", document.getElementById('rtoAmount').value, ""],
+                ["Total Sales (Auto-calculated)", getVal('autoTotalSales'), "Sum of Canceled + Delivered + RTO"],
+                ["Funnel % (C / D / RTO)", document.getElementById('funnelPct').textContent, ""],
+                [],
+                ["2. COST INPUTS (Inc. GST)", "Value (₹)", "Notes"],
+                ["Product Cost", document.getElementById('productCost').value, "COGS for delivered units only"],
+                ["Package Cost", document.getElementById('packageCost').value, ""],
+                ["Package Material", document.getElementById('packageMaterial').value, ""],
+                ["Shipping Cost", document.getElementById('shippingCost').value, "Includes Forward + RTO Return"],
+                ["FB Ad Cost", document.getElementById('fbAdCost').value, "Total Meta Ads Spend"],
+                ["Shopify Fee", document.getElementById('shopifyFee').value, ""],
+                ["Payment Gateway Fee", document.getElementById('pgFee').value, ""],
+                [],
+                ["3. GST SETTINGS", "Value", ""],
+                ["Applicable GST Rate (%)", document.getElementById('gstRate').value, ""],
+                [],
+                ["4. KEY PERFORMANCE INDICATORS (KPIs)", "Value", "Formula Used"],
+                ["AOV (Avg Order Value)", getVal('resAov'), "Total Sales ÷ Total Orders"],
+                ["Actual ROAS (Post-RTO)", getVal('resRoas'), "Delivered Revenue ÷ Ad Spend"],
+                ["CPA (Cost Per Delivered Order)", getVal('resCpa'), "Ad Spend ÷ Delivered Orders"],
+                ["Profit Per Delivered Order", getVal('resProfitPerOrder'), "Net Profit ÷ Delivered Orders"],
+                [],
+                ["5. FINANCIAL RESULTS", "Value (₹)", "Notes"],
+                ["Net Revenue (Delivered)", getVal('resDeliveredSales'), ""],
+                ["GST Output", getVal('resGstOutput'), "Calculated on Delivered Sales only"],
+                ["GST Input", getVal('resGstInput'), "Calculated on all cost inputs"],
+                ["GST To Pay", getVal('resGstToPay'), "Output - Input (Negative = Credit)"],
+                ["Total Costs Incurred", getVal('resTotalCosts'), ""],
+                ["Net Profit", getVal('resNetProfit'), "Cash Flow Basis"],
+                ["Net Margin", document.getElementById('resNetMargin').textContent, "Net Profit ÷ Total Sales"]
+            ];
+
+            // Generate Sheet
+            const ws = XLSX.utils.aoa_to_sheet(data);
+
+            // Set Column Widths for professional look
+            ws['!cols'] = [
+                { wch: 35 }, // Column A width
+                { wch: 20 }, // Column B width
+                { wch: 35 }  // Column C width
+            ];
+
+            // Create Workbook and append sheet
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Profitability Report");
+
+            // Trigger Download with DD-MM-YYYY filename
+            const fileName = `D2C_Profit_Report_${dd}-${mm}-${yyyy}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+        }
+
+        // Initial calculation on load
         calculate();
     </script>
 </body>
